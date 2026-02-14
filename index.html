@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For My Kanchu ❤️</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #ff4d6d;
+            --secondary: #ffb3c1;
+            --bg: #fff0f3;
+            --glass: rgba(255, 255, 255, 0.9);
+            --shadow: 0 12px 35px rgba(255, 77, 109, 0.2);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg);
+            margin: 0; padding: 0;
+            color: #590d22;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        h1, h2, h3 { font-family: 'Pacifico', cursive; font-weight: 400; margin: 0; }
+
+        /* --- BACKGROUND RAIN --- */
+        #falling-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; overflow: hidden;
+        }
+        .falling-item { position: absolute; top: -80px; animation: fall linear infinite; z-index: 9999; }
+        .falling-item img { width: 50px; height: auto; border-radius: 8px; }
+
+        /* --- STATIC STICKERS --- */
+        .sticker { position: absolute; pointer-events: none; z-index: 1; width: 115px; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.1)); }
+
+        /* --- 1. LOCK SCREEN --- */
+        #lock-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff0f3; z-index: 10000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.5s;
+        }
+        .pin-box {
+            background: white; padding: 35px; border-radius: 35px;
+            text-align: center; box-shadow: var(--shadow); position: relative; z-index: 10002;
+        }
+        .dots { display: flex; justify-content: center; gap: 12px; margin: 25px 0; }
+        .dot { width: 14px; height: 14px; border-radius: 50%; background: #eee; transition: 0.2s; border: 1px solid #ddd; }
+        .dot.active { background: var(--primary); transform: scale(1.3); border-color: var(--primary); }
+        .dot.error { background: #ff3333; animation: shake 0.3s; }
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+        .num { 
+            width: 65px; height: 65px; border-radius: 50%; background: #fbfbfb;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #eee;
+        }
+        .num:active { transform: translateY(2px); box-shadow: none; background: var(--secondary); }
+
+        /* --- 2. MAIN APP --- */
+        #app { display: none; padding-bottom: 120px; opacity: 0; transition: opacity 1s; position: relative; z-index: 5; }
+
+        .header {
+            background: linear-gradient(180deg, #ff9a9e 0%, #fecfef 100%);
+            border-bottom-left-radius: 50px; border-bottom-right-radius: 50px;
+            padding: 55px 20px; text-align: center; box-shadow: var(--shadow); color: white;
+        }
+        .timer-badge {
+            background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(10px);
+            padding: 10px 22px; border-radius: 30px; font-family: monospace; 
+            font-size: 1.1rem; margin-top: 15px; display: inline-block;
+            border: 1px solid rgba(255,255,255,0.4); font-weight: bold;
+        }
+
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 25px; position: relative; }
+        .menu-btn {
+            background: white; padding: 20px; border-radius: 25px;
+            box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; gap: 10px;
+            cursor: pointer; transition: transform 0.2s; border: 1px solid #fff;
+        }
+        .menu-btn:hover { transform: translateY(-5px); }
+        .icon-box { width: 55px; height: 55px; background: #fff0f3; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+
+        /* MODALS */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.65); z-index: 20000;
+            display: none; align-items: center; justify-content: center; backdrop-filter: blur(8px);
+        }
+        .modal-content {
+            background: white; width: 88%; max-width: 400px; max-height: 80vh;
+            border-radius: 30px; padding: 30px; overflow-y: auto; position: relative; animation: popUp 0.3s;
+        }
+        .close-btn { position: absolute; top: 18px; right: 18px; background: #f0f0f0; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+        /* GALLERY */
+        .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 20px; }
+        .polaroid { background: white; padding: 5px 5px 22px 5px; box-shadow: var(--shadow); transform: rotate(-1.5deg); transition: 0.3s; }
+        .polaroid:nth-child(even) { transform: rotate(1.5deg); margin-top: 15px; }
+        .polaroid img { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 4px; }
+
+        /* CARDS */
+        .inline-card { background: white; margin: 35px 22px; padding: 28px; border-radius: 35px; box-shadow: var(--shadow); text-align: center; position: relative; }
+        
+        /* BOOTH */
+        .booth-container { width: 100%; max-width: 260px; aspect-ratio: 3/4; background: #000; border-radius: 20px; position: relative; overflow: hidden; margin: 18px auto; }
+        video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        #photo-preview { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .frame-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; border: 18px solid #ff4d6d; border-image: url('https://w7.pngwing.com/pngs/359/101/png-transparent-heart-love-frame-hearts-frame-love-text-heart-thumbnail.png') 30 stretch; }
+
+        /* BUTTONS */
+        .btn-yes { background: linear-gradient(45deg, #ff4d6d, #ff758f); color: white; padding: 15px 45px; border-radius: 50px; border: none; font-size: 1.25rem; font-family: 'Pacifico'; cursor: pointer; box-shadow: 0 8px 20px rgba(255, 77, 109, 0.4); }
+        .btn-no { background: #eee; color: #666; padding: 12px 35px; border-radius: 50px; border: none; font-family: 'Quicksand'; font-weight: bold; position: absolute; left: 65%; }
+
+        /* RING SCREEN */
+        #ring-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 30000; display: none;
+            flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 30px;
+        }
+
+        .music-fab { position: fixed; bottom: 25px; right: 25px; width: 55px; height: 55px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,0.1); cursor: pointer; z-index: 10005; animation: pulse 2s infinite; font-size: 1.6rem; }
+
+        @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+        @keyframes popUp { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    </style>
+</head>
+<body>
+
+    <div id="falling-container"></div>
+
+    <div id="lock-screen">
+        <img class="sticker" src="https://media.tenor.com/VS7QS0qDdjYAAAAi/lopyu.gif" style="top:5%; left:5%;">
+        <img class="sticker" src="https://media.tenor.com/8uUz5z-QqNAAAAAi/quby-quby-sticker.gif" style="top:8%; right:5%; width:90px;">
+        <img class="sticker" src="https://media.tenor.com/R01QpRD6waQAAAAi/quby-says-hug-me.gif" style="bottom:8%; left:8%; width:100px;">
+        <img class="sticker" src="https://media1.tenor.com/m/2YtVf2w8LXYAAAAC/hungry-starving.gif" style="bottom:5%; right:5%; width:95px;">
+
+        <div class="pin-box">
+            <h2 style="color:var(--primary); font-size: 2.2rem;">Kanchuuu ❤️</h2>
+            <p style="color:#999; margin-bottom: 10px;">Guess the secret date...</p>
+            <div class="dots">
+                <div class="dot" id="d1"></div><div class="dot" id="d2"></div>
+                <div class="dot" id="d3"></div><div class="dot" id="d4"></div>
+            </div>
+            <div class="numpad">
+                <div class="num" onclick="press(1)">1</div><div class="num" onclick="press(2)">2</div><div class="num" onclick="press(3)">3</div>
+                <div class="num" onclick="press(4)">4</div><div class="num" onclick="press(5)">5</div><div class="num" onclick="press(6)">6</div>
+                <div class="num" onclick="press(7)">7</div><div class="num" onclick="press(8)">8</div><div class="num" onclick="press(9)">9</div>
+                <div class="num" style="visibility:hidden"></div><div class="num" onclick="press(0)">0</div><div class="num" onclick="clearPin()">✕</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="app">
+        <div class="header">
+            <img class="sticker" src="https://media1.tenor.com/m/0u_qxe2d-WkAAAAC/hearts-love-happy-valentines-day.gif" style="top:-15px; left:5px; width:75px;">
+            <img class="sticker" src="https://media1.tenor.com/m/1dZIgNGcBosAAAAC/myvalentine-buenosdias.gif" style="top:-15px; right:5px; width:75px;">
+            <h1>Hey Kanchu ❤️</h1>
+            <div class="timer-badge" id="timer">00d 00h 00m 00s</div>
+            <br>
+            <button class="shower-btn" onclick="showerLove()">Shower Love 🌧️</button>
+        </div>
+
+        <div class="menu-grid">
+            <img class="sticker" src="https://media.tenor.com/KJjIojbTnv0AAAAi/sweet-sweet-house.gif" style="top:50%; left:50%; width:100px; transform:translate(-50%, -50%); opacity: 0.8;">
+            <div class="menu-btn" onclick="openModal('letter')"><div class="icon-box">💌</div><h3 style="font-size:1.1rem; color:var(--primary);">Letter</h3></div>
+            <div class="menu-btn" onclick="openModal('reasons')"><div class="icon-box">💖</div><h3 style="font-size:1.1rem; color:var(--primary);">Reasons</h3></div>
+            <div class="menu-btn" onclick="openModal('dreams')"><div class="icon-box">🌎</div><h3 style="font-size:1.1rem; color:var(--primary);">Dreams</h3></div>
+            <div class="menu-btn" onclick="openModal('dates')"><div class="icon-box">📅</div><h3 style="font-size:1.1rem; color:var(--primary);">Dates</h3></div>
+        </div>
+
+        <h2 style="text-align:center; margin:30px 0 15px 0; color:#ffb3c1;">Our Memories 📸</h2>
+        <div class="gallery">
+            <div class="polaroid"><img src="img1.jpeg" onerror="this.src='https://via.placeholder.com/300x533?text=Us'"></div>
+            <div class="polaroid"><img src="img2.jpeg" onerror="this.src='https://via.placeholder.com/300x533?text=Love'"></div>
+            <div class="polaroid"><img src="img3.jpeg" onerror="this.src='https://via.placeholder.com/300x533?text=Cute'"></div>
+            <div class="polaroid"><img src="img4.jpeg" onerror="this.src='https://via.placeholder.com/300x533?text=Smile'"></div>
+            <div class="polaroid"><img src="img5.jpeg" onerror="this.src='https://via.placeholder.com/300x533?text=Happy'"></div>
+            <div class="polaroid"><img src="img6.jpeg" onerror="this.src='https://via.placeholder.com/300x533?text=Forever'"></div>
+        </div>
+
+        <div class="inline-card" style="background:#ffeef1; border: 2px dashed var(--primary);">
+            <img class="sticker" src="https://media1.tenor.com/m/cK3bs6mHI1oAAAAC/i-love-you-love.gif" style="top:-35px; left:-15px; width:95px;">
+            <h2 style="color:var(--primary); font-size:1.8rem;">Love Booth 📸</h2>
+            <p style="font-size:0.9rem; color:#888;">Snap a cute memory & screenshot it!</p>
+            <div class="booth-container">
+                <video id="video" autoplay playsinline></video>
+                <img id="photo-preview" src="">
+                <div class="frame-overlay"></div>
+            </div>
+            <div style="display:flex; justify-content:center; gap:12px; margin-top:15px;">
+                <button class="btn-yes" style="font-size:0.95rem; padding:10px 22px;" onclick="startCamera()">Start</button>
+                <button class="btn-yes" style="font-size:0.95rem; padding:10px 22px; background:white; color:var(--primary);" onclick="takePicture()">Click! 📸</button>
+            </div>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="inline-card final-ask" style="padding-bottom: 50px;">
+            <img class="sticker" src="https://media1.tenor.com/m/VIv_NKFHRrEAAAAC/kisses-happy-valentines-day.gif" style="top:-45px; left:-15px;">
+            <img class="sticker" src="https://media.tenor.com/xUWuCwMMhMMAAAAi/madebychie-mocha-and-milk.gif" style="top:-45px; right:-15px;">
+            <img src="https://media.tenor.com/mwCJ_wwYdCoAAAAi/bubu-dudu-sseeyall.gif" style="width:130px; margin-bottom:15px;">
+            <h2 style="font-size: 2.2rem;">Will you be my Valentine?</h2>
+            <div class="btn-group">
+                <button class="btn btn-yes" onclick="showRing()">YES! 🌹</button>
+                <button class="btn btn-no" id="noBtn" onmouseover="moveNoButton()">No 😢</button>
+            </div>
+            <img class="sticker" src="https://media.tenor.com/Op1mf27bAuMAAAAi/jd-vance.gif" style="bottom:5px; left:15px; width:85px;">
+        </div>
+    </div>
+
+    <div id="modal-letter" class="modal"><div class="modal-content"><div class="close-btn" onclick="closeModal('letter')">✕</div><h2 style="color:var(--primary); text-align:center;">My Love Letter 💌</h2><div class="content-text" style="margin-top:15px;"><p><b>My love!</b></p><p>I know a lot of things are going on between us , yes it's getting hard and i know I am the one who is making it hard for you im so sorry for that kanna! 🥺 You are my Lil baby 🥺</p><p>I overcare for you that sometimes goes over and over and makes you sick. I am so sorry for being this insecure! Please handle me I will fix myself. And please never leave me kanna🥺 I love you so much bangaram 🥺</p><hr style="border:0; border-top:1px dashed #ccc; margin:15px 0;"><p>Okay okay leave about that...</p><p>We fight we fix we stay obviously. The thing is this is very very important that We were together from a quite a long and still i wanna ask smtg to you and you better should listen to that 🥺</p><p>And you should tell our kids that your papa made me fall in his love and loved me so much in my teens only ! They should think we are so cutu cutu 😭💞</p><hr style="border:0; border-top:1px dashed #ccc; margin:15px 0;"><p>Okay okay my Malenadu , my Bujji , my bangaram , my cutu sweetheart, my jaani papu , my sugar candy , my future wifey.</p><p>The thing is very simple that you should just say yes anthe 😭 No matter what okay na ✨ You will tell anthe I know you bangaru thalli muahhhhh 😘</p></div></div></div>
+    <div id="modal-reasons" class="modal"><div class="modal-content"><div class="close-btn" onclick="closeModal('reasons')">✕</div><h2 style="color:var(--primary); text-align:center;">Why I Love You 💖</h2><div style="margin-top:20px;"><div class="list-item">🏡 I love you because you care for me , you feed me , you say instructions when i get sick , when i am far from home you make me feel like home.</div><div class="list-item">🥺 I love you because you put efforts on me , like in many ways , you sacrifice your time for me , just to be there for me , and also you try to make me happy always.</div><div class="list-item">💗 I love you because you ask everysmall thing and don't show your feminist side to me , I love how cute you depend on me. I love you so much my cutie pie!</div><div class="list-item">🥺 I love you because you make me forget all my tensions , thank you for agreeing me for what I am and after all my family issues still you were there thank-you bangaram.</div></div></div></div>
+    <div id="modal-dreams" class="modal"><div class="modal-content"><div class="close-btn" onclick="closeModal('dreams')">✕</div><h2 style="color:var(--primary); text-align:center;">Future Bucket 🌎</h2><div style="margin-top:20px;"><div class="list-item">✅ Get settled and make our parents proud</div><div class="list-item">🏠 Build a good looking amazing house and put you inside 😚</div><div class="list-item">💍 Convince our parents to make you mine and marry you very grandly 🥺</div><div class="list-item">👶 Tell our children our love story how daddy mommy loved eachother and we would be a cute family right 🥺</div></div></div></div>
+    <div id="modal-dates" class="modal"><div class="modal-content"><div class="close-btn" onclick="closeModal('dates')">✕</div><h2 style="color:var(--primary); text-align:center;">Our Special Dates 🗓️</h2><div style="margin-top:20px;"><div class="list-item"><b>26 Nov 2024:</b> First Proposal ✨</div><div class="list-item"><b>14 Dec 2025:</b> Our First 👀</div><div class="list-item"><b>01 Feb 2026:</b> We did it again 🌚</div><div class="list-item"><b>08 Feb 2025:</b> The First Kiss 💋</div><div class="list-item"><b>09 Feb 2025:</b> First Birthday Together 🎂</div><div class="list-item"><b>14 Nov 2025:</b> My Birthday 🥳</div></div></div></div>
+
+    <div id="ring-screen">
+        <img class="sticker" src="https://media1.tenor.com/m/APifMPlK7RYAAAAC/i-love-you.gif" style="top:5%; left:5%; width:110px;">
+        <img class="sticker" src="https://media.tenor.com/HB5CBfT3ApEAAAAi/omiljomil-kedaengee-kedaengee.gif" style="bottom:10%; right:5%; width:110px;">
+        <h1 style="color:var(--primary); font-size:2.8rem;">I Knew It! 💍</h1>
+        <img src="https://media.tenor.com/KpM-4KPAfPkAAAAi/qoobee-propose.gif" class="ring-img" style="width:220px;">
+        <div style="background:#fff5f7; padding:25px; border-radius:20px; border:2px solid var(--primary); max-width:85%;"><p style="font-size:1.3rem; font-weight:bold; color:var(--primary); margin:0;">"Be there for me sweetheart! And will you marry me? 👀"</p></div>
+        <img src="https://media.tenor.com/XEXjDwa2Q34AAAAi/capoo-celebrate.gif" class="celebrate-gif" style="width:140px;">
+        <br><button class="btn-yes" onclick="location.reload()">Replay ❤️</button>
+    </div>
+
+    <div class="music-fab" onclick="toggleMusic()">🎵</div>
+    <audio id="bgMusic" loop><source src="music.mp3" type="audio/mp3"></audio>
+
+    <script>
+        let pin = ""; const correctPin = "0914";
+        function press(num) { if (pin.length < 4) { pin += num; updateDots(); if (pin.length === 4) checkPin(); } }
+        function clearPin() { pin = ""; updateDots(); }
+        function updateDots() { for (let i = 1; i <= 4; i++) { const dot = document.getElementById(`d${i}`); if (i <= pin.length) dot.classList.add('active'); else dot.classList.remove('active', 'error'); } }
+        function checkPin() { if (pin === correctPin) { document.getElementById('lock-screen').style.opacity = '0'; history.pushState({ page: 'app' }, 'Kanchu World', '#app'); setTimeout(() => { document.getElementById('lock-screen').style.display = 'none'; document.getElementById('app').style.display = 'block'; setTimeout(() => document.getElementById('app').style.opacity = '1', 50); playMusic(); startFalling(); }, 500); } else { document.querySelectorAll('.dot').forEach(d => d.classList.add('error')); setTimeout(clearPin, 500); } }
+        window.addEventListener('popstate', function() { document.getElementById('app').style.opacity = '0'; setTimeout(() => { document.getElementById('app').style.display = 'none'; document.getElementById('lock-screen').style.display = 'flex'; document.getElementById('lock-screen').style.opacity = '1'; clearPin(); const audio = document.getElementById('bgMusic'); audio.pause(); document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }, 100); });
+        function openModal(id) { document.getElementById('modal-' + id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById('modal-' + id).style.display = 'none'; }
+        function startCamera() { const video = document.getElementById('video'); const preview = document.getElementById('photo-preview'); preview.style.display = 'none'; video.style.display = 'block'; if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { navigator.mediaDevices.getUserMedia({ video: true }).then(function(stream) { video.srcObject = stream; video.play(); }); } }
+        function takePicture() { const video = document.getElementById('video'); const canvas = document.getElementById('canvas'); const preview = document.getElementById('photo-preview'); const context = canvas.getContext('2d'); if (video.videoWidth) { canvas.width = video.videoWidth; canvas.height = video.videoHeight; context.drawImage(video, 0, 0, canvas.width, canvas.height); const data = canvas.toDataURL('image/png'); preview.src = data; video.style.display = 'none'; preview.style.display = 'block'; } }
+        function moveNoButton() { const btn = document.getElementById('noBtn'); btn.style.position = 'fixed'; btn.style.left = Math.random() * (window.innerWidth - 100) + 'px'; btn.style.top = Math.random() * (window.innerHeight - 50) + 'px'; }
+        function showRing() { document.getElementById('ring-screen').style.display = 'flex'; showerLove(); playMusic(); }
+        setInterval(function updateTimer() { const now = new Date(); const diff = now - new Date("2024-11-26T00:00:00"); const days = Math.floor(diff / (1000 * 60 * 60 * 24)); const hours = Math.floor((diff / (1000 * 60 * 60)) % 24); const minutes = Math.floor((diff / 1000 / 60) % 60); const seconds = Math.floor((diff / 1000) % 60); document.getElementById('timer').innerText = `${days}d ${hours}h ${minutes}m ${seconds}s`; }, 1000);
+        function playMusic() { document.getElementById('bgMusic').play().catch(() => console.log("Music blocked")); }
+        function toggleMusic() { const audio = document.getElementById('bgMusic'); if (audio.paused) audio.play(); else audio.pause(); }
+        function showerLove() { const gifUrls = ["https://media.tenor.com/vWaY0NjrSHEAAAAi/fullmetal-alchemist-roy-mustang.gif", "https://media.tenor.com/YkG-W5ea8pUAAAAi/hearts-hugs.gif"]; for (let i = 0; i < 35; i++) { setTimeout(() => { const el = document.createElement('img'); el.src = gifUrls[Math.floor(Math.random() * gifUrls.length)]; el.style.position = 'fixed'; el.style.left = Math.random() * 100 + 'vw'; el.style.top = '-120px'; el.style.width = '90px'; el.style.zIndex = '999999'; el.style.pointerEvents = 'none'; el.style.transition = `top ${Math.random() * 2 + 2}s linear`; document.body.appendChild(el); requestAnimationFrame(() => { el.style.top = '110vh'; }); setTimeout(() => el.remove(), 4000); }, i * 80); } }
+        function startFalling() {
+            const container = document.getElementById('falling-container');
+            const items = ['❤️', '✨', '🌹', '🐻', 'https://media.tenor.com/UTVJ-RBNiMcAAAAi/love-waving.gif', 'https://media.tenor.com/h5neb4GJ-1oAAAAi/whitea-bear.gif'];
+            setInterval(() => {
+                const el = document.createElement('div'); el.classList.add('falling-item');
+                const item = items[Math.floor(Math.random() * items.length)];
+                if (item.includes('http')) el.innerHTML = `<img src="${item}">`; else { el.innerText = item; el.style.fontSize = '35px'; }
+                el.style.left = Math.random() * 100 + 'vw'; el.style.animationDuration = Math.random() * 4 + 4 + 's';
+                container.appendChild(el); setTimeout(() => el.remove(), 7000);
+            }, 380);
+        }
+    </script>
+</body>
+</html>
